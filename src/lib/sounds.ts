@@ -186,10 +186,10 @@ export const SOUNDS: SoundPose[] = [
     nasal: true,
     priority: 15,
     group: "nasal",
-    jaw: 0.78,
-    lipSpread: 0.16,
-    tongueBack: 0.58,
-    tongueFront: 0.16,
+    jaw: 0.84,
+    lipSpread: 0.12,
+    tongueBack: 0.3,
+    tongueFront: 0.08,
     velum: 1,
     oralAir: 0.45,
     nasalAir: 1,
@@ -302,9 +302,9 @@ export const SOUNDS: SoundPose[] = [
     atlas: true,
     priority: 22,
     group: "consonant",
-    jaw: 0.22,
-    tongueFront: 0.92,
-    tongueTip: 0.55,
+    jaw: 0.2,
+    tongueFront: 0.95,
+    tongueTip: 0.12,
     velum: 1,
     oralAir: 0,
     nasalAir: 1,
@@ -417,9 +417,9 @@ export const SOUNDS: SoundPose[] = [
     tip: "雙唇閉上再打開，像ㄆ。",
     atlas: false,
     priority: 80,
-    jaw: 0.06,
-    lipRound: 0.2,
-    oralAir: 0.2,
+    jaw: 0.02,
+    lipRound: 0.15,
+    oralAir: 0.15,
     place: "lips",
   }),
   pose({
@@ -429,7 +429,7 @@ export const SOUNDS: SoundPose[] = [
     tip: "雙唇閉上，像ㄅ。",
     atlas: false,
     priority: 80,
-    jaw: 0.06,
+    jaw: 0.02,
     oralAir: 0.2,
     place: "lips",
   }),
@@ -554,7 +554,7 @@ export const SOUNDS: SoundPose[] = [
     tip: "雙唇閉上，氣走鼻子，像ㄇ。",
     atlas: false,
     priority: 85,
-    jaw: 0.05,
+    jaw: 0.02,
     velum: 1,
     nasalAir: 1,
     oralAir: 0,
@@ -593,6 +593,7 @@ for (const sound of SOUNDS) {
   BY_SYMBOL.set(sound.symbol.normalize("NFC"), sound);
   BY_SYMBOL.set(sound.id.normalize("NFC"), sound);
 }
+BY_SYMBOL.set(REST_POSE.id, REST_POSE);
 
 export function soundFor(symbol: string): SoundPose | undefined {
   return BY_SYMBOL.get(symbol.normalize("NFC"));

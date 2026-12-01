@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { ACCENT_GUIDE } from "../lib/accents";
 import { PAIRS } from "../lib/nasal";
-import { ATLAS_SOUNDS, NASAL_FEEL, NASAL_RULE_SHORT, NASAL_SPELLING_RULE, R_FEEL, soundFor, UN_NOTE } from "../lib/sounds";
+import { ATLAS_SOUNDS, NASAL_FEEL, NASAL_RULE_SHORT, NASAL_SPELLING_RULE, REST_POSE, R_FEEL, soundFor, UN_NOTE } from "../lib/sounds";
 import { speakFrench, SPEECH_RATE, SLOW_RATE } from "../lib/speech";
 import { MouthDiagram } from "./MouthDiagram";
 
@@ -16,7 +16,7 @@ export function Atlas({ voiceURI, onBack }: Props) {
   const sound = soundFor(soundId) ?? ATLAS_SOUNDS[0];
 
   const choose = (id: string) => {
-    const next = ATLAS_SOUNDS.find((item) => item.id === id);
+    const next = soundFor(id);
     setSoundId(id);
     setPlayKey((value) => value + 1);
     if (next?.example) speakFrench(next.example, SPEECH_RATE, voiceURI);
@@ -26,6 +26,7 @@ export function Atlas({ voiceURI, onBack }: Props) {
     { title: "母音", items: ATLAS_SOUNDS.filter((item) => item.group === "vowel") },
     { title: "鼻音", items: ATLAS_SOUNDS.filter((item) => item.group === "nasal") },
     { title: "要注意的子音", items: ATLAS_SOUNDS.filter((item) => item.group === "consonant") },
+    { title: "放鬆與開口", items: [REST_POSE, soundFor("a")].filter((item): item is NonNullable<typeof item> => !!item) },
   ];
 
   return (
@@ -36,7 +37,14 @@ export function Atlas({ voiceURI, onBack }: Props) {
       </header>
       <p className="lede">點一個音，看嘴怎麼動，聽一個短例子。</p>
       <section className="stage solo">
-        <MouthDiagram poseId={sound.id} playKey={playKey} />
+        <MouthDiagram
+          poseId={sound.id}
+          playKey={playKey}
+          onReplay={() => {
+            setPlayKey((value) => value + 1);
+            if (sound.example) speakFrench(sound.example, SPEECH_RATE, voiceURI);
+          }}
+        />
         <p className="ipa">[{sound.symbol}]</p>
         <p className="tip">{sound.tip}</p>
         {sound.nasal ? <p className="rule">{NASAL_RULE_SHORT}</p> : null}

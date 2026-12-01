@@ -12,10 +12,11 @@ export type SoundChip = {
 
 type Props = {
   chips: SoundChip[];
-  onSpeak: (example: string) => void;
+  showFigure?: boolean;
+  onActivate: (chip: SoundChip, speak: boolean) => void;
 };
 
-export function SoundStage({ chips, onSpeak }: Props) {
+export function SoundStage({ chips, showFigure = true, onActivate }: Props) {
   const [index, setIndex] = useState(0);
   const [playKey, setPlayKey] = useState(0);
   const [running, setRunning] = useState(false);
@@ -47,12 +48,12 @@ export function SoundStage({ chips, onSpeak }: Props) {
     setRunning(false);
     setIndex(next);
     setPlayKey((value) => value + 1);
-    if (speak && chips[next]?.example) onSpeak(chips[next].example);
+    if (chips[next]) onActivate(chips[next], speak);
   };
 
   return (
     <section className="stage">
-      <MouthDiagram poseId={chip.poseId} playKey={playKey} />
+      {showFigure ? <MouthDiagram poseId={chip.poseId} playKey={playKey} /> : null}
       <div className="chips" role="list">
         {chips.map((item, chipIndex) => (
           <button

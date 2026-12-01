@@ -145,21 +145,57 @@ h2 { font-size: 16px; margin: 18px 0 8px; }
 .choice.bad { background: #fdeceb; border-color: var(--miss); }
 
 .stage { margin-top: 8px; }
-.mouth { width: 100%; height: auto; }
-.mouth-panel { fill: #fffdf8; stroke: var(--line); }
-.mouth-label { fill: var(--muted); font-size: 11px; font-family: -apple-system, "PingFang TC", sans-serif; }
-.nasal-cavity, .nostril { fill: #e7f1f8; stroke: #8aa4b8; }
-.palate { fill: none; stroke: var(--ink); stroke-width: 2.5; stroke-linecap: round; }
-.tongue { fill: #e07a68; stroke: #9d4a3d; stroke-width: 1.5; }
-.velum { fill: #e4c4a4; stroke: #8d6248; }
-.tooth { fill: #fff; stroke: #c8bfb4; }
-.lip { fill: #c96b6b; }
-.lip-hole { fill: #2a1214; }
-.face { fill: #f6efe6; stroke: var(--ink); }
-.air { fill: none; stroke-width: 3; stroke-linecap: round; stroke-dasharray: 4 7; animation: flow 0.9s linear infinite; }
-.nasal-air { stroke: #2f6d9a; }
-.oral-air { stroke: #c15b3c; }
-.place-glow { fill: #e26a45; opacity: 0.55; animation: pulse 1.1s ease-in-out infinite; }
+.mouth-figures { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; align-items: stretch; }
+.mouth-panel-fig {
+  margin: 0;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  background: #fffdf8;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  overflow: hidden;
+}
+.mouth-panel-fig svg { display: block; width: 100%; height: auto; aspect-ratio: 1; }
+.mouth-panel-fig figcaption { text-align: center; font-size: 12px; color: var(--muted); padding: 0 0 6px; }
+.replay-hint {
+  grid-column: 1 / -1;
+  margin: 0;
+  text-align: center;
+  font-size: 12px;
+  color: var(--navy);
+}
+.hit { fill: transparent; cursor: pointer; }
+.figure-bg { fill: #fffdf8; }
+.head-fill { fill: #f4d2c3; stroke: #c9a08e; stroke-width: 1.2; }
+.nasal-cavity, .nostril { fill: #d7e8f4; stroke: #7e9eb4; stroke-width: 1; }
+.palate-line { fill: none; stroke: #6a5348; stroke-width: 3.5; stroke-linecap: round; }
+.ridge { fill: #f6ebdf; stroke: #d9c8b6; }
+.pharynx-wall { fill: none; stroke: #8d6248; stroke-width: 5; stroke-linecap: round; }
+.jaw-bone { fill: #f7f1e8; stroke: #ddd2c4; stroke-width: 1.2; }
+.tongue { fill: #e07b78; stroke: #a84b48; stroke-width: 1.2; }
+.velum { fill: #e8b59a; stroke: #b57d66; stroke-width: 1; }
+.uvula { fill: #d48474; }
+.uvula.glow { animation: pulse 1s ease-in-out infinite; }
+.lip { fill: #c4536a; stroke: #8d3144; stroke-width: 1; }
+.tooth { fill: #fffef8; stroke: #e3dbd1; }
+.folds { fill: #f0c4b6; stroke: #c48a80; }
+.glottis { fill: none; stroke: #8d4548; stroke-width: 1.6; stroke-linecap: round; }
+.face-skin { fill: #f4d2c3; stroke: #e0b5a4; }
+.philtrum, .nose-base { fill: none; stroke: #d7a898; stroke-width: 1.5; stroke-linecap: round; }
+.mouth-hole { fill: #2a1214; }
+.front-teeth rect { fill: #fffef8; stroke: #e4ddd4; }
+.front-tongue { fill: #e07b78; }
+.air { fill: none; stroke-width: 2.4; stroke-linecap: round; stroke-dasharray: 4 6; animation: flow 0.9s linear infinite; }
+.nasal-air, .nasal-head { stroke: #2f6d9a; fill: #2f6d9a; }
+.oral-air, .oral-head { stroke: #c15b3c; fill: #c15b3c; }
+.place-glow { fill: #e26a45; opacity: 0.45; animation: pulse 1.1s ease-in-out infinite; }
+.now, .accent-mark.now { background: #f6d3b0; border-radius: 4px; }
+.ipa-row { display: flex; flex-wrap: wrap; gap: 4px; margin: 8px 0; }
+.ipa-row button { min-height: 36px; border-radius: 999px; border: 1px solid var(--line); background: #fff; padding: 4px 9px; }
+.ipa-row button.on { background: var(--navy); color: #fff; border-color: var(--navy); }
+.transport { display: flex; flex-wrap: wrap; gap: 6px; }
+.scrub { width: 100%; margin: 8px 0; accent-color: var(--navy); }
 @keyframes flow { to { stroke-dashoffset: -22; } }
 @keyframes pulse { 50% { opacity: 0.18; } }
 .tip { font-size: 16px; }
