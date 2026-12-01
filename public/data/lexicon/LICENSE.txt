@@ -1,0 +1,6 @@
+French pronunciation lexicon
+Source: ipa-dict fr_FR (https://github.com/open-dict-data/ipa-dict)
+Copyright (c) 2016 dohliam
+Licensed under the MIT License.
+The MIT license text is in the ipa-dict repository. This copy is redistributed
+with French Reflex so lookups work offline.
