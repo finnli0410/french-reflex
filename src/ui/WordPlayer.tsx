@@ -2,14 +2,14 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { AccentInfo } from "../lib/accents";
 import { alignPhones } from "../lib/align";
 import { phonesOf } from "../lib/ipaTips";
-import { indexAt, phoneClock } from "../lib/playback";
+import { indexAtMs, isVoiced, loadMouthSpeed, phoneSchedule, saveMouthSpeed, SPEED_LABEL, type MouthSpeed } from "../lib/playback";
 import { lerpPose, REST_POSE, soundFor, type PoseShape } from "../lib/sounds";
 import { speakFrenchTracked, SPEECH_RATE, SLOW_RATE } from "../lib/speech";
 import { FrenchText } from "./FrenchText";
 import { MouthDiagram } from "./MouthDiagram";
 import { SoundStage, type SoundChip } from "./SoundStage";
 
-type Mode = { kind: "word"; rate: number } | { kind: "sound"; poseId: string; example: string };
+type Mode = { kind: "word"; speed: MouthSpeed } | { kind: "sound"; poseId: string; example: string };
 
 type Props = {
   text: string;
@@ -37,46 +37,66 @@ export function WordPlayer({ text, ipa, voiceURI, chips, autoPlay, onExplain, no
   const spans = useMemo(() => alignPhones(text, symbols), [text, symbols]);
   const [cursor, setCursor] = useState(0);
   const [playing, setPlaying] = useState(false);
-  const [mode, setMode] = useState<Mode>({ kind: "word", rate: SPEECH_RATE });
+  const [speed, setSpeed] = useState<MouthSpeed>(() => loadMouthSpeed());
+  const [labels, setLabels] = useState(false);
+  const [mode, setMode] = useState<Mode>({ kind: "word", speed: "slow" });
   const [soundKey, setSoundKey] = useState(0);
-  const clock = useRef({ started: 0, total: 1, starts: [] as number[] });
   const frame = useRef(0);
+  const runId = useRef(0);
 
   const stopClock = () => {
     cancelAnimationFrame(frame.current);
     setPlaying(false);
   };
 
-  const playWord = (rate: number) => {
-    stopClock();
-    window.speechSynthesis?.cancel();
-    setMode({ kind: "word", rate });
-    const timing = phoneClock(symbols, rate < 0.75);
-    clock.current = { started: performance.now(), total: timing.totalMs, starts: timing.starts };
+  const runAnimation = (chosen: MouthSpeed, token: number) => {
+    const schedule = phoneSchedule(symbols, chosen);
+    const started = performance.now();
+    let spokenPhone = -1;
     setPlaying(true);
+    setCursor(0);
     const tick = (now: number) => {
-      const progress = Math.min(1, (now - clock.current.started) / clock.current.total);
-      setCursor(indexAt(progress, clock.current.starts));
-      if (progress < 1) frame.current = requestAnimationFrame(tick);
-      else setPlaying(false);
+      if (runId.current !== token) return;
+      const elapsed = now - started;
+      setCursor(indexAtMs(elapsed, schedule));
+      if (chosen === "xslow") {
+        const phone = Math.min(symbols.length - 1, Math.floor(indexAtMs(elapsed, schedule)));
+        if (phone !== spokenPhone) {
+          spokenPhone = phone;
+          const span = spans[phone];
+          const piece = span ? [...text].slice(span.start, span.end).join("") : "";
+          if (piece.trim()) speakFrenchTracked(piece, SLOW_RATE, voiceURI, { queue: true });
+        }
+      }
+      if (elapsed < schedule.totalMs) frame.current = requestAnimationFrame(tick);
+      else {
+        setCursor(Math.max(0, symbols.length - 1));
+        setPlaying(false);
+      }
     };
     frame.current = requestAnimationFrame(tick);
+  };
+
+  const playWord = (chosen: MouthSpeed) => {
+    stopClock();
+    runId.current += 1;
+    const token = runId.current;
+    window.speechSynthesis?.cancel();
+    setSpeed(chosen);
+    saveMouthSpeed(chosen);
+    setMode({ kind: "word", speed: chosen });
+    setCursor(0);
+    const rate = chosen === "normal" ? SPEECH_RATE : SLOW_RATE;
     speakFrenchTracked(text, rate, voiceURI, {
-      onboundary: (charIndex) => {
-        const phone = spans.findIndex((span) => charIndex >= span.start && charIndex < span.end);
-        if (phone < 0) return;
-        const at = clock.current.starts[phone] ?? 0;
-        clock.current.started = performance.now() - at * clock.current.total;
-      },
       onend: () => {
-        setCursor(Math.max(0, symbols.length - 1));
-        stopClock();
+        if (runId.current !== token) return;
+        runAnimation(chosen, token);
       },
     });
   };
 
   useEffect(() => {
-    if (autoPlay) playWord(SPEECH_RATE);
+    if (autoPlay) playWord(loadMouthSpeed());
     return () => {
       cancelAnimationFrame(frame.current);
       window.speechSynthesis?.cancel();
@@ -87,8 +107,9 @@ export function WordPlayer({ text, ipa, voiceURI, chips, autoPlay, onExplain, no
 
   const step = (dir: number) => {
     stopClock();
+    runId.current += 1;
     window.speechSynthesis?.cancel();
-    setMode({ kind: "word", rate: mode.kind === "word" ? mode.rate : SPEECH_RATE });
+    setMode({ kind: "word", speed });
     setCursor((value) => Math.max(0, Math.min(symbols.length - 1, Math.round(value) + dir)));
   };
 
@@ -98,10 +119,12 @@ export function WordPlayer({ text, ipa, voiceURI, chips, autoPlay, onExplain, no
       speakFrenchTracked(mode.example, SPEECH_RATE, voiceURI, {});
       return;
     }
-    playWord(mode.rate);
+    playWord(speed);
   };
 
-  const active = spans[Math.round(Math.min(symbols.length - 1, cursor))] ?? null;
+  const phoneIndex = Math.max(0, Math.min(symbols.length - 1, Math.round(cursor)));
+  const active = spans[phoneIndex] ?? null;
+  const currentSymbol = symbols[phoneIndex] ?? "rest";
   const live = mode.kind === "word" ? shapeAt(symbols, cursor) : null;
 
   return (
@@ -111,9 +134,11 @@ export function WordPlayer({ text, ipa, voiceURI, chips, autoPlay, onExplain, no
       </h2>
       {notice}
       <MouthDiagram
-        poseId={mode.kind === "sound" ? mode.poseId : symbols[Math.round(cursor)] || "rest"}
+        poseId={mode.kind === "sound" ? mode.poseId : currentSymbol}
         playKey={soundKey}
         live={live}
+        voiced={isVoiced(mode.kind === "sound" ? mode.poseId : currentSymbol)}
+        showLabels={labels}
         onReplay={replay}
       />
       <div className="ipa-row" aria-label="音標">
@@ -121,11 +146,12 @@ export function WordPlayer({ text, ipa, voiceURI, chips, autoPlay, onExplain, no
           <button
             key={`${symbol}-${index}`}
             type="button"
-            className={Math.round(cursor) === index && mode.kind === "word" ? "on" : ""}
+            className={phoneIndex === index && mode.kind === "word" ? "on" : ""}
             onClick={() => {
               stopClock();
+              runId.current += 1;
               window.speechSynthesis?.cancel();
-              setMode({ kind: "word", rate: SPEECH_RATE });
+              setMode({ kind: "word", speed });
               setCursor(index);
             }}
           >
@@ -133,9 +159,18 @@ export function WordPlayer({ text, ipa, voiceURI, chips, autoPlay, onExplain, no
           </button>
         ))}
       </div>
-      <div className="transport">
-        <button type="button" className="audio" data-testid="word-play" onClick={() => playWord(SPEECH_RATE)}>整句</button>
-        <button type="button" className="audio" data-testid="word-slow" onClick={() => playWord(SLOW_RATE)}>慢速</button>
+      <div className="transport" data-testid="speed-controls">
+        {(Object.keys(SPEED_LABEL) as MouthSpeed[]).map((id) => (
+          <button
+            key={id}
+            type="button"
+            className={speed === id ? "audio on" : "audio"}
+            data-testid={`speed-${id}`}
+            onClick={() => playWord(id)}
+          >
+            {SPEED_LABEL[id]}
+          </button>
+        ))}
         <button type="button" className="audio" onClick={() => step(-1)} aria-label="上一個音">上一個</button>
         <button type="button" className="audio" onClick={() => step(1)} aria-label="下一個音">下一個</button>
       </div>
@@ -150,16 +185,21 @@ export function WordPlayer({ text, ipa, voiceURI, chips, autoPlay, onExplain, no
         aria-label="播放進度"
         onChange={(event) => {
           stopClock();
+          runId.current += 1;
           window.speechSynthesis?.cancel();
-          setMode({ kind: "word", rate: SPEECH_RATE });
+          setMode({ kind: "word", speed });
           setCursor(Number(event.target.value));
         }}
       />
+      <button type="button" className={labels ? "text-button on" : "text-button"} data-testid="label-toggle" onClick={() => setLabels((value) => !value)}>
+        {labels ? "隱藏標示" : "標示"}
+      </button>
       <SoundStage
         chips={chips}
         showFigure={false}
         onActivate={(chip, speak) => {
           stopClock();
+          runId.current += 1;
           window.speechSynthesis?.cancel();
           setMode({ kind: "sound", poseId: chip.poseId, example: chip.example });
           setSoundKey((value) => value + 1);

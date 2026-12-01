@@ -19,6 +19,8 @@ export type SpeechHooks = {
   onstart?: () => void;
   onend?: () => void;
   onboundary?: (charIndex: number, elapsed: number) => void;
+  /** Keep already-queued speech. Used when 超慢 speaks one piece at a time. */
+  queue?: boolean;
 };
 
 export function speakFrenchTracked(
@@ -39,7 +41,7 @@ export function speakFrenchTracked(
   utter.onstart = () => hooks.onstart?.();
   utter.onend = () => hooks.onend?.();
   utter.onboundary = (event) => hooks.onboundary?.(event.charIndex, event.elapsedTime ?? 0);
-  window.speechSynthesis.cancel();
+  if (!hooks.queue) window.speechSynthesis.cancel();
   window.speechSynthesis.speak(utter);
   window.clearInterval(keepAlive);
   keepAlive = window.setInterval(() => {
