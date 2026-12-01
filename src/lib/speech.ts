@@ -15,7 +15,18 @@ export function unlockSpeech(): void {
   unlocked = true;
 }
 
-export function speakFrench(text: string, rate = SPEECH_RATE, voiceURI?: string | null): void {
+export type SpeechHooks = {
+  onstart?: () => void;
+  onend?: () => void;
+  onboundary?: (charIndex: number, elapsed: number) => void;
+};
+
+export function speakFrenchTracked(
+  text: string,
+  rate = SPEECH_RATE,
+  voiceURI?: string | null,
+  hooks: SpeechHooks = {},
+): void {
   if (typeof window === "undefined" || !window.speechSynthesis) return;
   const clean = speechText(text);
   if (!clean) return;
@@ -25,6 +36,9 @@ export function speakFrench(text: string, rate = SPEECH_RATE, voiceURI?: string 
   const voices = window.speechSynthesis.getVoices() as VoiceLike[];
   const voice = pickFrenchVoice(voices, voiceURI);
   if (voice && "voiceURI" in voice) utter.voice = voice as SpeechSynthesisVoice;
+  utter.onstart = () => hooks.onstart?.();
+  utter.onend = () => hooks.onend?.();
+  utter.onboundary = (event) => hooks.onboundary?.(event.charIndex, event.elapsedTime ?? 0);
   window.speechSynthesis.cancel();
   window.speechSynthesis.speak(utter);
   window.clearInterval(keepAlive);
@@ -36,6 +50,10 @@ export function speakFrench(text: string, rate = SPEECH_RATE, voiceURI?: string 
     window.speechSynthesis.pause();
     window.speechSynthesis.resume();
   }, 10000);
+}
+
+export function speakFrench(text: string, rate = SPEECH_RATE, voiceURI?: string | null): void {
+  speakFrenchTracked(text, rate, voiceURI);
 }
 
 export function frenchVoices(): SpeechSynthesisVoice[] {

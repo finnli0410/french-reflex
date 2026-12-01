@@ -4,9 +4,9 @@ import { mouthTips, phonesOf } from "../lib/ipaTips";
 import { requeueMiss, type Grade } from "../lib/scheduler";
 import { situation, type SessionCard } from "../lib/session";
 import { soundFor } from "../lib/sounds";
-import { speakFrench, SPEECH_RATE, SLOW_RATE } from "../lib/speech";
-import { FrenchText } from "./FrenchText";
-import { SoundStage, type SoundChip } from "./SoundStage";
+import { speakFrench, SPEECH_RATE } from "../lib/speech";
+import { WordPlayer } from "./WordPlayer";
+import type { SoundChip } from "./SoundStage";
 
 type Props = {
   cards: SessionCard[];
@@ -92,7 +92,6 @@ export function Practice({ cards, voiceURI, onExit, onGrade, onDone }: Props) {
 
   const reveal = () => {
     setRevealed(true);
-    speakFrench(card.phrase.expression, SPEECH_RATE, voiceURI);
   };
 
   return (
@@ -114,22 +113,26 @@ export function Practice({ cards, voiceURI, onExit, onGrade, onDone }: Props) {
 
       {card.kind === "reflex" && revealed ? (
         <article className="revealed" data-testid="card-revealed">
-          <h2 className="expression">
-            <FrenchText text={card.phrase.expression} onExplain={setExplain} />
-          </h2>
           {explain ? <p className="popover" role="status"><strong>{explain.title}</strong> {explain.text}</p> : null}
-          <div className="audio-row">
-            <button type="button" className="audio" onClick={() => speakFrench(card.phrase.expression, SPEECH_RATE, voiceURI)}>再聽</button>
-            <button type="button" className="audio" onClick={() => speakFrench(card.phrase.expression, SLOW_RATE, voiceURI)}>慢速</button>
-          </div>
-          {card.phrase.cue ? <p className="cue">{card.phrase.cue}</p> : null}
-          <p className="ipa" lang="fr">[{card.phrase.ipa}]</p>
-          {card.phrase.trap ? <p className="trap">⚠ {card.phrase.trap}</p> : null}
-          <details className="more">
-            <summary>更多</summary>
-            <p>{card.phrase.pronunciation}</p>
-          </details>
-          <SoundStage chips={chips} onSpeak={(example) => speakFrench(example, SPEECH_RATE, voiceURI)} />
+          <WordPlayer
+            text={card.phrase.expression}
+            ipa={card.phrase.ipa}
+            voiceURI={voiceURI}
+            chips={chips}
+            autoPlay
+            onExplain={setExplain}
+            notice={
+              <>
+                {card.phrase.cue ? <p className="cue">{card.phrase.cue}</p> : null}
+                <p className="ipa" lang="fr">[{card.phrase.ipa}]</p>
+                {card.phrase.trap ? <p className="trap">⚠ {card.phrase.trap}</p> : null}
+                <details className="more">
+                  <summary>更多</summary>
+                  <p>{card.phrase.pronunciation}</p>
+                </details>
+              </>
+            }
+          />
           {card.phrase.en ? <p className="meta"><span>英文</span> {card.phrase.en}</p> : null}
           {card.phrase.notes ? <p className="meta"><span>筆記</span> {card.phrase.notes}</p> : null}
           {card.phrase.example ? (

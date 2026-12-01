@@ -1,10 +1,11 @@
 import { useState } from "react";
 import type { Phrase } from "../types";
+import type { AccentInfo } from "../lib/accents";
 import { phonesOf } from "../lib/ipaTips";
 import { lookupQuery, type LookupResult } from "../lib/lookup";
 import { soundFor } from "../lib/sounds";
-import { speakFrench, SPEECH_RATE, SLOW_RATE } from "../lib/speech";
-import { SoundStage, type SoundChip } from "./SoundStage";
+import type { SoundChip } from "./SoundStage";
+import { WordPlayer } from "./WordPlayer";
 
 type Props = {
   phrases: Phrase[];
@@ -40,6 +41,7 @@ export function Lookup({ phrases, history, voiceURI, onBack, onRemember, onPract
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<LookupResult | null>(null);
   const [error, setError] = useState("");
+  const [explain, setExplain] = useState<AccentInfo | null>(null);
 
   const run = async (query: string) => {
     const clean = query.trim();
@@ -51,7 +53,6 @@ export function Lookup({ phrases, history, voiceURI, onBack, onRemember, onPract
       const next = await lookupQuery(clean, phrases);
       setResult(next);
       onRemember(clean);
-      speakFrench(clean, SPEECH_RATE, voiceURI);
     } catch {
       setError("這次沒查成，再試一次。");
     } finally {
@@ -96,19 +97,25 @@ export function Lookup({ phrases, history, voiceURI, onBack, onRemember, onPract
       {result ? (
         <article className="lookup-result" data-testid="lookup-result">
           <p className="badge">{SOURCE_LABEL[result.source]}</p>
-          <h2 lang="fr">{result.query}</h2>
-          <p className="cue">{result.cue}</p>
-          <p className="ipa">[{result.ipa}]</p>
-          {result.deck ? (
-            <button type="button" className="secondary" onClick={() => onPractice(result.deck as Phrase)}>
-              這句在練習卡裡，練這張
-            </button>
-          ) : null}
-          <div className="audio-row">
-            <button type="button" className="audio" onClick={() => speakFrench(result.query, SPEECH_RATE, voiceURI)}>再聽</button>
-            <button type="button" className="audio" onClick={() => speakFrench(result.query, SLOW_RATE, voiceURI)}>慢速</button>
-          </div>
-          <SoundStage chips={chipsFrom(result.ipa)} onSpeak={(example) => speakFrench(example, SPEECH_RATE, voiceURI)} />
+          {explain ? <p className="popover" role="status"><strong>{explain.title}</strong> {explain.text}</p> : null}
+          <WordPlayer
+            text={result.query}
+            ipa={result.ipa}
+            voiceURI={voiceURI}
+            chips={chipsFrom(result.ipa)}
+            autoPlay
+            onExplain={setExplain}
+            notice={
+              <>
+                <p className="cue">{result.cue}</p>
+                {result.deck ? (
+                  <button type="button" className="secondary" onClick={() => onPractice(result.deck as Phrase)}>
+                    這句在練習卡裡，練這張
+                  </button>
+                ) : null}
+              </>
+            }
+          />
           {result.nasal.length ? (
             <div className="guide">
               {result.nasal.map((hit, index) => (

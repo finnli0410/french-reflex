@@ -3,28 +3,34 @@ import { accentInfo, type AccentInfo } from "../lib/accents";
 type Props = {
   text: string;
   onExplain: (info: AccentInfo) => void;
+  active?: [number, number] | null;
 };
 
-const SPLIT = /([éèêëàâùûüôîïçÉÈÊËÀÂÙÛÜÔÎÏÇ'’])/u;
-
-export function FrenchText({ text, onExplain }: Props) {
-  const parts = text.split(SPLIT);
+export function FrenchText({ text, onExplain, active }: Props) {
+  const chars = [...text];
   return (
     <span className="french" lang="fr">
-      {parts.map((part, index) => {
-        const info = part.length === 1 ? accentInfo(part) : null;
-        if (!info) return <span key={`${part}-${index}`}>{part}</span>;
+      {chars.map((char, index) => {
+        const info = accentInfo(char);
+        const on = !!active && index >= active[0] && index < active[1];
+        if (!info) {
+          return (
+            <span key={`${char}-${index}`} className={on ? "now" : undefined}>
+              {char}
+            </span>
+          );
+        }
         return (
           <button
-            key={`${part}-${index}`}
+            key={`${char}-${index}`}
             type="button"
-            className="accent-mark"
+            className={on ? "accent-mark now" : "accent-mark"}
             onClick={(event) => {
               event.stopPropagation();
               onExplain(info);
             }}
           >
-            {part}
+            {char}
           </button>
         );
       })}
