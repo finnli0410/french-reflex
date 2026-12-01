@@ -18,6 +18,8 @@ type Props = {
   playKey: number;
   /** When set, the figure shows this exact shape instead of animating to poseId. */
   live?: PoseShape | null;
+  voiced?: boolean;
+  showLabels?: boolean;
   onReplay?: () => void;
 };
 
@@ -40,7 +42,7 @@ function consumeHint(): void {
   }
 }
 
-export function MouthDiagram({ poseId, playKey, live, onReplay }: Props) {
+export function MouthDiagram({ poseId, playKey, live, voiced = false, showLabels = false, onReplay }: Props) {
   const target: SoundPose = soundFor(poseId) ?? REST_POSE;
   const [shape, setShape] = useState<PoseShape>(REST_POSE);
   const [settled, setSettled] = useState(false);
@@ -74,15 +76,14 @@ export function MouthDiagram({ poseId, playKey, live, onReplay }: Props) {
   const uvula = uvulaPoint(drawn);
   const tongue = tongueAnchors(drawn);
   const drop = jawDrop(drawn);
-  const airway = `M ${tongue[5].x - 8} ${tongue[5].y - 28} C ${tongue[3].x} ${tongue[3].y - 16} ${tongue[1].x} ${tongue[1].y - 14} ${30} ${146 + drop * 0.25}`;
+  const oralAir = `M 184 206 C 176 186 172 ${tongue[5].y - 8} ${tongue[3].x + 6} ${tongue[3].y - 18} C ${tongue[1].x} ${tongue[1].y - 16} 70 ${128 + drop * 0.15} 28 ${142 + drop * 0.2}`;
+  const nasalAir = `M 176 118 C 168 96 150 78 96 70 C 64 66 40 74 26 84`;
   const glow = (live ? target.place === "uvula" : settled && target.place === "uvula");
   const place = target.place;
   const lips = frontLips(drawn);
   const upperFront = frontLipPath(lips.upper, 108, 8);
   const lowerFront = frontLipPath(lips.lower, 108 + 18 + drop * 1.15, -6);
   const open = Math.max(2, drop * 1.2);
-  const showTeeth = open > 8;
-  const showTongue = open > 14;
 
   const replay = () => {
     if (!onReplay) return;
@@ -113,10 +114,9 @@ export function MouthDiagram({ poseId, playKey, live, onReplay }: Props) {
             className="nasal-cavity"
           />
           <path d="M22 78 C30 70 40 74 42 84 C36 90 26 90 22 82 Z" className="nostril" />
-          <path
-            d="M58 124 C78 108 108 98 140 100 C158 102 166 108 168 112"
-            className="palate-line"
-          />
+          <path d="M58 122 C86 104 132 98 166 112 L170 120 C138 108 92 114 62 132 Z" className="hard-palate" />
+          <path d="M58 124 C78 108 108 98 140 100 C158 102 166 108 168 112" className="palate-line" />
+          <path d="M64 124 C76 116 90 118 98 128 C88 132 72 132 64 128 Z" className="gum" />
           <path d="M70 116 C80 108 92 110 96 118 C88 122 76 122 70 116 Z" className="ridge" />
           <path d="M206 78 C214 110 216 150 208 186 C204 206 198 222 190 230" className="pharynx-wall" />
           <path d={jawPath(drawn)} className="jaw-bone" />
@@ -125,22 +125,33 @@ export function MouthDiagram({ poseId, playKey, live, onReplay }: Props) {
           <circle cx={uvula.x} cy={uvula.y} r="7" className={glow ? "uvula glow" : "uvula"} />
           <path d={upperLipPath(drawn)} className="lip" />
           <path d={lowerLipPath(drawn)} className="lip" />
-          <path d={`M64 ${128} L70 ${146} L58 ${148} L54 ${130} Z`} className="tooth" />
-          <path d={`M66 ${152 + drop * 0.25} L72 ${168 + drop * 0.55} L60 ${170 + drop * 0.55} L56 ${154 + drop * 0.25} Z`} className="tooth" />
-          <path d="M196 214 C188 208 176 210 170 218 C178 226 192 226 200 218 C202 214 200 212 196 214 Z" className="folds" />
-          <path d="M188 218 L178 222" className="glottis" />
-          <path
-            d="M176 86 C140 74 96 78 48 92"
-            className="air nasal-air"
-            markerEnd={`url(#${marker}-n)`}
-            style={{ opacity: drawn.nasalAir }}
-          />
-          <path
-            d={airway}
-            className="air oral-air"
-            markerEnd={`url(#${marker}-o)`}
-            style={{ opacity: Math.max(0, drawn.oralAir) }}
-          />
+          <path d="M52 126 L60 150 L48 152 L44 128 Z" className="incisor" />
+          <path d="M50 124 L62 124 L60 132 L48 132 Z" className="gum" />
+          <path d={`M54 ${150 + drop * 0.2} L62 ${168 + drop * 0.55} L50 ${170 + drop * 0.55} L46 ${152 + drop * 0.2} Z`} className="incisor" />
+          <path d={`M46 ${168 + drop * 0.55} L64 ${166 + drop * 0.55} L62 ${174 + drop * 0.55} L48 ${176 + drop * 0.55} Z`} className="gum" />
+          <g className={voiced ? "folds vibrating" : "folds"}>
+            <path d="M174 206 Q186 200 198 206" />
+            <path d="M174 214 Q186 220 198 214" />
+          </g>
+          <path d={nasalAir} className="air-stream" style={{ opacity: 0.35 * drawn.nasalAir }} />
+          <path d={nasalAir} className="air-particles nasal-air" markerEnd={`url(#${marker}-n)`} style={{ opacity: drawn.nasalAir }} />
+          <path d={oralAir} className="air-stream" style={{ opacity: 0.35 * Math.max(0, drawn.oralAir) }} />
+          <path d={oralAir} className="air-particles oral-air" markerEnd={`url(#${marker}-o)`} style={{ opacity: Math.max(0, drawn.oralAir) }} />
+          <g className="legend">
+            <line x1="12" y1="222" x2="32" y2="222" className="air-particles" />
+            <text x="36" y="226">氣流</text>
+          </g>
+          {showLabels ? (
+            <g className="labels">
+              <text x="78" y="62">鼻腔</text>
+              <text x="108" y="94">硬顎</text>
+              <text x="150" y={uvula.y - 10}>軟顎</text>
+              <text x="40" y="118">齒</text>
+              <text x="86" y="140">牙齦</text>
+              <text x="118" y={tongue[2].y + 16}>舌</text>
+              <text x="148" y="200">聲帶</text>
+            </g>
+          ) : null}
           {place === "alveolar" && (live || settled) ? <circle cx="84" cy="114" r="7" className="place-glow" /> : null}
           {place === "palate" && (live || settled) ? <circle cx="124" cy="102" r="7" className="place-glow" /> : null}
           {place === "velum" && (live || settled) ? <circle cx={uvula.x - 6} cy={uvula.y - 8} r="7" className="place-glow" /> : null}
@@ -157,28 +168,39 @@ export function MouthDiagram({ poseId, playKey, live, onReplay }: Props) {
           <ellipse cx="120" cy="128" rx="78" ry="86" className="face-skin" />
           <path d="M112 78 L108 96 M128 78 L132 96" className="philtrum" />
           <path d="M96 100 C108 94 132 94 144 100" className="nose-base" />
+          <defs>
+            <clipPath id={`${marker}-gap`}>
+              <ellipse cx="120" cy={122 + open * 0.15} rx={34 + drawn.lipSpread * 8 - drawn.lipRound * 10} ry={Math.max(1.4, open * 0.62)} />
+            </clipPath>
+          </defs>
+          <g clipPath={`url(#${marker}-gap)`}>
+            <rect x="70" y="96" width="100" height="90" className="mouth-hole" />
+            <g className="front-teeth">
+              {[
+                [86, 10, 15, 108],
+                [98, 12, 17, 106],
+                [112, 14, 20, 104],
+                [126, 14, 20, 104],
+                [140, 12, 17, 106],
+                [154, 10, 15, 108],
+              ].map(([x, w, h, y]) => (
+                <path key={`u-${x}`} className="incisor" d={`M ${x} ${y + 4} Q ${x + w / 2} ${y} ${x + w} ${y + 4} L ${x + w - 1} ${y + h} L ${x + 1} ${y + h} Z`} />
+              ))}
+              {[
+                [90, 10, 13],
+                [102, 12, 14],
+                [116, 14, 15],
+                [130, 14, 15],
+                [144, 12, 14],
+                [156, 10, 13],
+              ].map(([x, w, h]) => (
+                <path key={`l-${x}`} className="incisor" d={`M ${x} ${138 + drop * 0.35} L ${x + w} ${138 + drop * 0.35} L ${x + w - 1} ${138 + drop * 0.35 + h} Q ${x + w / 2} ${142 + drop * 0.35 + h} ${x + 1} ${138 + drop * 0.35 + h} Z`} />
+              ))}
+            </g>
+            <ellipse cx="120" cy={132 + open * 0.45} rx={24 + drawn.tongueFront * 4} ry={7 + drawn.jaw * 5} className="front-tongue" />
+          </g>
           <path d={upperFront} className="lip" />
           <path d={lowerFront} className="lip" />
-          <ellipse cx="120" cy={118 + open * 0.45} rx={28 + drawn.lipSpread * 10 - drawn.lipRound * 8} ry={Math.max(1.5, open * 0.55)} className="mouth-hole" />
-          {showTeeth ? (
-            <g className="front-teeth">
-              <rect x="100" y={112} width="12" height="12" rx="2" />
-              <rect x="114" y={110} width="12" height="14" rx="2" />
-              <rect x="128" y={112} width="12" height="12" rx="2" />
-              <rect x="104" y={122 + open * 0.35} width="11" height="9" rx="2" />
-              <rect x="118" y={124 + open * 0.4} width="12" height="10" rx="2" />
-              <rect x="132" y={122 + open * 0.35} width="11" height="9" rx="2" />
-            </g>
-          ) : null}
-          {showTongue ? (
-            <ellipse
-              cx="120"
-              cy={128 + open * 0.55}
-              rx={22 + drawn.tongueFront * 6}
-              ry={8 + drawn.jaw * 6}
-              className="front-tongue"
-            />
-          ) : null}
           {onReplay ? (
             <rect x="0" y="0" width="240" height="240" className="hit" onClick={replay} />
           ) : null}
