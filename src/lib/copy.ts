@@ -327,6 +327,8 @@ const TAB_EN: Record<string, string> = {
   "boulangerie-quotidien": "Bakery run",
   "vocabulaire-thematique": "Topic words",
   "grammaire-oral": "Grammar & speaking",
+  "au-bureau": "Workplace French",
+  "louer-un-appart": "Renting in France",
 };
 
 export function copyFor(locale: Locale): Copy {

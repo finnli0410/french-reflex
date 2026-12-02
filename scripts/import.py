@@ -29,7 +29,7 @@ import unicodedata
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from cue import concise_pair  # noqa: E402
+from cue import concise_pair, ipa_to_cue  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_INPUT = ROOT / "data" / "phrases-latest.json"
@@ -37,6 +37,7 @@ OUTPUT = ROOT / "public" / "data" / "phrases.json"
 OVERRIDES = ROOT / "data" / "cue-overrides.json"
 EXAMPLE_EN = ROOT / "data" / "example-en.json"
 TRAP_EN = ROOT / "data" / "trap-en.json"
+EXTRA = ROOT / "data" / "extra-phrases.json"
 
 HEADER = ["#", "Expression (français)", "發音", "中文意思", "English", "Notes", "Source", "Exemple"]
 
@@ -161,7 +162,9 @@ def convert(data: dict) -> dict:
 
     apply_overrides(phrases)
     attach_english(phrases)
-    return {"version": 1, "tabs": tabs, "phrases": phrases}
+    built = {"version": 1, "tabs": tabs, "phrases": phrases}
+    merge_extra(built)
+    return built
 
 
 def apply_overrides(phrases: list[dict]) -> None:
@@ -188,6 +191,27 @@ def attach_english(phrases: list[dict]) -> None:
     for phrase in phrases:
         phrase["exampleEn"] = examples.get(phrase["id"], "")
         phrase["trapEn"] = traps.get(phrase["trap"], "")
+
+
+def merge_extra(data: dict) -> None:
+    """Workplace and renting packs live beside the sheet and survive a re-import."""
+    if not EXTRA.exists():
+        return
+    extra = json.loads(EXTRA.read_text(encoding="utf-8"))
+    known_tabs = {tab["id"] for tab in data["tabs"]}
+    for tab in extra.get("tabs", []):
+        if tab["id"] not in known_tabs:
+            data["tabs"].append(tab)
+            known_tabs.add(tab["id"])
+    known_ids = {phrase["id"] for phrase in data["phrases"]}
+    for phrase in extra.get("phrases", []):
+        if phrase["id"] in known_ids:
+            continue
+        row = dict(phrase)
+        if row.get("ipa"):
+            row["cue"] = ipa_to_cue(row["ipa"])
+        data["phrases"].append(row)
+        known_ids.add(row["id"])
 
 
 def main() -> None:

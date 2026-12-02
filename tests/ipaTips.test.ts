@@ -14,7 +14,9 @@ describe("ipa tips", () => {
   });
 
   it("uses a familiar anchor for the tricky sounds", () => {
-    expect(tipFor("y")).toMatch(/ㄩ|魚/);
+    expect(tipFor("y")).toMatch(/ㄩ/);
+    expect(tipFor("y")).toMatch(/ee/);
+    expect(tipFor("p")).toMatch(/p/);
     expect(tipFor("u")).toMatch(/food|oo/);
     expect(tipFor("ʁ")).toMatch(/漱口/);
     expect(tipFor("ʒ")).toMatch(/vision/);
@@ -45,9 +47,14 @@ describe("ipa tips", () => {
     expect(mouthTips("Oh là là", "o la la").some((tip) => tip.text.includes("不唸"))).toBe(false);
   });
 
-  it("turns IPA into a short zhuyin line", () => {
-    expect(ipaToCue("o la la")).toBe("ㄛ ㄌㄚ ㄌㄚ");
-    expect(ipaToCue("sɛ.t‿yn blaɡ")).toBe("ㄙㄝㄊ‿ㄩㄋ ㄅㄌㄚㄍ");
+  it("mixes zhuyin with an English anchor on fuzzy sounds", () => {
+    expect(ipaToCue("o la la")).toBe("ㄛ + ㄌㄚ + ㄌㄚ");
+    expect(ipaToCue("ty mɑ̃")).toContain("嘴唇圓說 ee");
+    expect(ipaToCue("ty mɑ̃")).toContain("song 不唱 g");
+    expect(ipaToCue("mɛ a.ʁɛt")).toContain("喉嚨漱口");
+    expect(ipaToCue("ʒi kʁwa pa")).toContain("vision");
+    expect(ipaToCue("sɛ.t‿yn blaɡ")).toContain("‿");
+    expect(ipaToCue("dø")).toContain("nurse");
   });
 
   it("writes nasal and accent guidance in Traditional Chinese", () => {
