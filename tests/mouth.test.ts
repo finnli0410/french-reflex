@@ -11,7 +11,7 @@ import {
   velumAnchors,
   velumPath,
 } from "../src/lib/mouthPaths";
-import { indexAtMs, phoneSchedule, phoneTiming } from "../src/lib/playback";
+import { contactKind, estimateUtteranceMs, indexAtFraction, phoneFractions, speechRateFor } from "../src/lib/playback";
 import { soundFor } from "../src/lib/sounds";
 
 const POSES = ["rest", "y", "u", "i", "o", "ɔ", "a", "e", "ɛ", "ø", "œ", "ə", "ʁ", "ʒ", "ʃ", "ɲ", "ɥ", "ɑ̃", "ɔ̃", "ɛ̃", "œ̃", "p", "b", "m", "f", "v", "t", "d", "n", "l", "k", "g", "s", "z", "j", "w"];
@@ -66,18 +66,22 @@ describe("spelling highlight", () => {
   });
 });
 
-describe("phone timing", () => {
-  it("holds each pose, and each slower setting takes about twice as long", () => {
-    const symbols = ["b", "ɔ̃", "ʒ", "u", "ʁ"];
-    const normal = phoneSchedule(symbols, "normal");
-    const slow = phoneSchedule(symbols, "slow");
-    const xslow = phoneSchedule(symbols, "xslow");
-    expect(slow.totalMs).toBeGreaterThan(normal.totalMs * 1.8);
-    expect(xslow.totalMs).toBeGreaterThan(slow.totalMs * 1.8);
-    expect(xslow.holds.every((hold) => hold >= 1000)).toBe(true);
-    expect(indexAtMs(0, normal)).toBe(0);
-    expect(indexAtMs(normal.holds[0] / 2, normal)).toBe(0);
-    expect(indexAtMs(normal.holds[0] + normal.transitions[0], normal)).toBeGreaterThan(0.9);
-    expect(phoneTiming("a", "normal").hold).toBeGreaterThan(300);
+describe("lip sync timing", () => {
+  it("holds a phoneme, then eases, and slows the voice without a third speed", () => {
+    const starts = phoneFractions(["b", "ɔ̃", "ʒ", "u", "ʁ"]);
+    expect(starts[0]).toBe(0);
+    expect(starts).toHaveLength(5);
+    expect(indexAtFraction(starts[1] * 0.2, starts)).toBe(0);
+    const nearEnd = starts[1] + (starts[2] - starts[1]) * 0.95;
+    expect(indexAtFraction(nearEnd, starts)).toBeGreaterThan(1);
+    expect(speechRateFor("slow")).toBeGreaterThanOrEqual(0.5);
+    expect(speechRateFor("slow")).toBeLessThanOrEqual(0.6);
+    expect(speechRateFor("normal")).toBeGreaterThan(speechRateFor("slow"));
+    expect(estimateUtteranceMs(8, speechRateFor("slow"))).toBeGreaterThan(estimateUtteranceMs(8, speechRateFor("normal")));
+    expect(contactKind("t")).toBe("alveolar");
+    expect(contactKind("m")).toBe("lips");
+    expect(contactKind("f")).toBe("bite");
+    expect(contactKind("k")).toBe("velar");
+    expect(contactKind("a")).toBeNull();
   });
 });
