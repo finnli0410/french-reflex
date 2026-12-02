@@ -14,6 +14,8 @@ export type Phrase = {
   notes: string;
   source: string;
   example: string;
+  exampleEn: string;
+  trapEn: string;
 };
 
 export type PhraseTab = {

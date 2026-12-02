@@ -2,6 +2,7 @@ import { useEffect, useId, useState } from "react";
 import { contactKind } from "../lib/playback";
 import { jawDrop, smoothClosed, tongueAnchors, tonguePath, type Pt } from "../lib/mouthPaths";
 import { lerpPose, REST_POSE, soundFor, type PoseShape, type SoundPose } from "../lib/sounds";
+import { useCopy } from "./Locale";
 
 type Props = {
   poseId: string;
@@ -38,6 +39,7 @@ function contactAt(kind: ReturnType<typeof contactKind>, drop: number): { x: num
 }
 
 export function MouthDiagram({ poseId, playKey, live, onReplay }: Props) {
+  const t = useCopy();
   const target: SoundPose = soundFor(poseId) ?? REST_POSE;
   const [shape, setShape] = useState<PoseShape>(REST_POSE);
   const [settled, setSettled] = useState(false);
@@ -106,7 +108,7 @@ export function MouthDiagram({ poseId, playKey, live, onReplay }: Props) {
   return (
     <div className="mouth-figures" data-testid="mouth-diagram">
       <figure className="mouth-panel-fig">
-        <svg viewBox="0 0 240 240" role="img" aria-label="嘴的側面">
+        <svg viewBox="0 0 240 240" role="img" aria-label={t.sideAria}>
           <defs>
             <marker id={`${marker}-air`} markerWidth="7" markerHeight="7" refX="5" refY="3.5" orient="auto">
               <path d="M0 0 L7 3.5 L0 7 Z" className="air-head" />
@@ -132,10 +134,10 @@ export function MouthDiagram({ poseId, playKey, live, onReplay }: Props) {
           {hit ? <circle key={`${poseId}-${playKey}`} cx={hit.x} cy={hit.y} r="7" className="contact-once" /> : null}
           {onReplay ? <rect x="0" y="0" width="240" height="240" className="hit" onClick={replay} /> : null}
         </svg>
-        <figcaption>側面</figcaption>
+        <figcaption>{t.side}</figcaption>
       </figure>
       <figure className="mouth-panel-fig">
-        <svg viewBox="0 0 240 240" role="img" aria-label="嘴的正面">
+        <svg viewBox="0 0 240 240" role="img" aria-label={t.frontAria}>
           <rect width="240" height="240" className="figure-bg" />
           <ellipse cx="120" cy="132" rx="74" ry="78" className="face-skin" />
           <path d="M114 86 L112 102 M126 86 L128 102" className="outline" />
@@ -178,9 +180,9 @@ export function MouthDiagram({ poseId, playKey, live, onReplay }: Props) {
           <path d={lowerLip} className="lip" />
           {onReplay ? <rect x="0" y="0" width="240" height="240" className="hit" onClick={replay} /> : null}
         </svg>
-        <figcaption>正面</figcaption>
+        <figcaption>{t.front}</figcaption>
       </figure>
-      {onReplay && hint ? <p className="replay-hint">點圖重播</p> : null}
+      {onReplay && hint ? <p className="replay-hint">{t.tapReplay}</p> : null}
     </div>
   );
 }

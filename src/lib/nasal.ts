@@ -1,3 +1,5 @@
+import type { Locale } from "./locale";
+
 /** Spelling rules she asked for: when n/m makes a nasal vowel, and when it doesn't. */
 
 export type NasalHit = {
@@ -35,7 +37,7 @@ function isVowel(char: string): boolean {
  * Find vowel + n/m spellings in a word.
  * Nasal when the n/m ends the syllable: not followed by a vowel, and not nn/mm.
  */
-export function findNasalSpellings(word: string): NasalHit[] {
+export function findNasalSpellings(word: string, locale: Locale = "zh"): NasalHit[] {
   const cleaned = word.toLowerCase().replace(/[^a-zàâçéèêëîïôùûüœ']/g, "");
   const hits: NasalHit[] = [];
   let i = 0;
@@ -52,9 +54,13 @@ export function findNasalSpellings(word: string): NasalHit[] {
           nasal: false,
           symbol: "",
           text:
-            after === nasalLetter
-              ? `${pattern.letters[0]}＋${nasalLetter}${nasalLetter}，不是鼻音，${nasalLetter} 要唸。`
-              : `後面還有母音，不是鼻音，${nasalLetter} 要唸。`,
+            locale === "en"
+              ? after === nasalLetter
+                ? `${pattern.letters[0]} + ${nasalLetter}${nasalLetter} is not nasal. Say the ${nasalLetter}.`
+                : `A vowel follows, so this is not nasal. Say the ${nasalLetter}.`
+              : after === nasalLetter
+                ? `${pattern.letters[0]}＋${nasalLetter}${nasalLetter}，不是鼻音，${nasalLetter} 要唸。`
+                : `後面還有母音，不是鼻音，${nasalLetter} 要唸。`,
         });
         i += pattern.letters.length;
         matched = true;
@@ -64,7 +70,10 @@ export function findNasalSpellings(word: string): NasalHit[] {
         letters: pattern.letters,
         nasal: true,
         symbol: pattern.symbol,
-        text: `${pattern.letters} → ${pattern.symbol}，氣走鼻子，不要加 n。`,
+        text:
+          locale === "en"
+            ? `${pattern.letters} → ${pattern.symbol}. Air through the nose. Don't add an n sound.`
+            : `${pattern.letters} → ${pattern.symbol}，氣走鼻子，不要加 n。`,
       });
       i += pattern.letters.length;
       matched = true;
@@ -81,23 +90,27 @@ export const PAIRS = [
     nasal: { word: "bon", ipa: "bɔ̃", pose: "ɔ̃" },
     oral: { word: "bonne", ipa: "bɔn", pose: "ɔ" },
     note: "bonne 的 n 後面有 e，n 要唸。",
+    noteEn: "bonne has an e after the n, so you pronounce the n.",
   },
   {
     id: "an",
     nasal: { word: "an", ipa: "ɑ̃", pose: "ɑ̃" },
     oral: { word: "Anne", ipa: "an", pose: "a" },
     note: "Anne 是 nn，不是鼻音。",
+    noteEn: "Anne is nn, so it is not nasal.",
   },
   {
     id: "vin",
     nasal: { word: "vin", ipa: "vɛ̃", pose: "ɛ̃" },
     oral: { word: "vine", ipa: "vin", pose: "i" },
     note: "vine：n 後面有母音，n 要唸。",
+    noteEn: "vine has a vowel after n, so you pronounce the n.",
   },
   {
     id: "plein",
     nasal: { word: "plein", ipa: "plɛ̃", pose: "ɛ̃" },
     oral: { word: "pleine", ipa: "plɛn", pose: "ɛ" },
     note: "pleine 的 n 要唸。",
+    noteEn: "In pleine, you pronounce the n.",
   },
 ] as const;

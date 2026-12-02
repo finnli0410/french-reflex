@@ -11,13 +11,13 @@ import {
   rememberDuration,
   saveMouthSpeed,
   speechRateFor,
-  SPEED_LABEL,
   type MouthSpeed,
 } from "../lib/playback";
 import { lerpPose, REST_POSE, soundFor, type PoseShape } from "../lib/sounds";
 import { speechText, SPEECH_RATE } from "../lib/speechText";
 import { speakFrenchTracked } from "../lib/speech";
 import { FrenchText } from "./FrenchText";
+import { useCopy } from "./Locale";
 import { MouthDiagram } from "./MouthDiagram";
 import { SoundStage, type SoundChip } from "./SoundStage";
 
@@ -45,6 +45,8 @@ function shapeAt(symbols: readonly string[], cursor: number): PoseShape {
 }
 
 export function WordPlayer({ text, ipa, voiceURI, chips, autoPlay, onExplain, notice }: Props) {
+  const t = useCopy();
+  const speedLabel: Record<MouthSpeed, string> = { normal: t.speedNormal, slow: t.speedSlow };
   const symbols = useMemo(() => phonesOf(ipa), [ipa]);
   const spans = useMemo(() => alignPhones(text, symbols), [text, symbols]);
   const [cursor, setCursor] = useState(0);
@@ -160,7 +162,7 @@ export function WordPlayer({ text, ipa, voiceURI, chips, autoPlay, onExplain, no
         live={live}
         onReplay={replay}
       />
-      <div className="ipa-row" aria-label="音標">
+      <div className="ipa-row" aria-label={t.ipaAria}>
         {symbols.map((symbol, index) => (
           <button
             key={`${symbol}-${index}`}
@@ -179,7 +181,7 @@ export function WordPlayer({ text, ipa, voiceURI, chips, autoPlay, onExplain, no
         ))}
       </div>
       <div className="transport" data-testid="speed-controls">
-        {(Object.keys(SPEED_LABEL) as MouthSpeed[]).map((id) => (
+        {(Object.keys(speedLabel) as MouthSpeed[]).map((id) => (
           <button
             key={id}
             type="button"
@@ -187,11 +189,11 @@ export function WordPlayer({ text, ipa, voiceURI, chips, autoPlay, onExplain, no
             data-testid={`speed-${id}`}
             onClick={() => playWord(id)}
           >
-            {SPEED_LABEL[id]}
+            {speedLabel[id]}
           </button>
         ))}
-        <button type="button" className="audio" onClick={() => step(-1)} aria-label="上一個音">上一個</button>
-        <button type="button" className="audio" onClick={() => step(1)} aria-label="下一個音">下一個</button>
+        <button type="button" className="audio" onClick={() => step(-1)} aria-label={t.prevAria}>{t.prev}</button>
+        <button type="button" className="audio" onClick={() => step(1)} aria-label={t.nextAria}>{t.next}</button>
       </div>
       <input
         data-testid="word-scrub"
@@ -201,7 +203,7 @@ export function WordPlayer({ text, ipa, voiceURI, chips, autoPlay, onExplain, no
         max={Math.max(0, symbols.length - 1)}
         step={0.01}
         value={Math.min(symbols.length - 1, cursor)}
-        aria-label="播放進度"
+        aria-label={t.scrubAria}
         onChange={(event) => {
           stopClock();
           runId.current += 1;
@@ -222,7 +224,7 @@ export function WordPlayer({ text, ipa, voiceURI, chips, autoPlay, onExplain, no
           if (speak) speakFrenchTracked(chip.example, SPEECH_RATE, voiceURI, {});
         }}
       />
-      {playing ? <p className="hint">跟著嘴型一起唸</p> : null}
+      {playing ? <p className="hint">{t.followMouth}</p> : null}
     </div>
   );
 }

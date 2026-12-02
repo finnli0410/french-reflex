@@ -13,6 +13,17 @@
     <link rel="icon" href="/icons/icon-192.png" />
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
     <title>法語反射</title>
+    <script>
+      try {
+        var saved = localStorage.getItem("french-reflex-locale");
+        var lang = (navigator.language || "").toLowerCase();
+        var english = saved === "en" || (!saved && !localStorage.getItem("french-reflex-v1") && lang && lang.indexOf("zh") !== 0);
+        if (english) {
+          document.documentElement.lang = "en";
+          document.title = "French Reflex";
+        }
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

@@ -1,29 +1,34 @@
 import { useMemo, useState } from "react";
+import type { Phrase } from "../types";
 import type { AccentInfo } from "../lib/accents";
-import { mouthTips, phonesOf } from "../lib/ipaTips";
+import { tabLabel } from "../lib/copy";
+import { englishCue, mouthTips, phonesOf } from "../lib/ipaTips";
 import { requeueMiss, type Grade } from "../lib/scheduler";
-import { situation, type SessionCard } from "../lib/session";
+import { clipText, situation, type SessionCard } from "../lib/session";
 import { soundFor } from "../lib/sounds";
+import { TIP_EN } from "../lib/tipEn";
 import { speakFrench, SPEECH_RATE } from "../lib/speech";
+import { LanguageToggle, useCopy, useLocale } from "./Locale";
 import { WordPlayer } from "./WordPlayer";
 import type { SoundChip } from "./SoundStage";
 
 type Props = {
   cards: SessionCard[];
+  phrases: Phrase[];
   voiceURI: string | null;
   onExit: () => void;
   onGrade: (id: string, grade: Grade) => void;
   onDone: (events: { id: string; grade: Grade }[]) => void;
 };
 
-function chipsFor(card: SessionCard): SoundChip[] {
-  const fromTips = mouthTips(card.phrase.expression, card.phrase.ipa).filter((tip) => tip.poseId);
+function chipsFor(card: SessionCard, locale: "zh" | "en"): SoundChip[] {
+  const fromTips = mouthTips(card.phrase.expression, card.phrase.ipa, locale).filter((tip) => tip.poseId);
   const source = fromTips.length
     ? fromTips
     : phonesOf(card.phrase.ipa).slice(0, 4).map((token) => {
         const sound = soundFor(token);
         return sound
-          ? { symbol: sound.symbol, text: sound.tip, poseId: sound.id }
+          ? { symbol: sound.symbol, text: locale === "en" ? TIP_EN[sound.id] ?? sound.tip : sound.tip, poseId: sound.id }
           : null;
       }).filter((tip): tip is { symbol: string; text: string; poseId: string } => !!tip);
   return source.map((tip, index) => ({
@@ -35,7 +40,7 @@ function chipsFor(card: SessionCard): SoundChip[] {
   }));
 }
 
-export function Practice({ cards, voiceURI, onExit, onGrade, onDone }: Props) {
+export function Practice({ cards, phrases, voiceURI, onExit, onGrade, onDone }: Props) {
   const [queue, setQueue] = useState(cards);
   const [index, setIndex] = useState(0);
   const [revealed, setRevealed] = useState(false);
@@ -44,8 +49,11 @@ export function Practice({ cards, voiceURI, onExit, onGrade, onDone }: Props) {
   const [explain, setExplain] = useState<AccentInfo | null>(null);
   const [picked, setPicked] = useState<string | null>(null);
   const [locked, setLocked] = useState(false);
+  const { locale } = useLocale();
+  const t = useCopy();
   const card = queue[index];
-  const chips = useMemo(() => (card ? chipsFor(card) : []), [card]);
+  const chips = useMemo(() => (card ? chipsFor(card, locale) : []), [card, locale]);
+  const byId = useMemo(() => new Map(phrases.map((phrase) => [phrase.id, phrase])), [phrases]);
 
   if (!card) return null;
   const step = Math.min(index + 1, queue.length);
@@ -97,17 +105,18 @@ export function Practice({ cards, voiceURI, onExit, onGrade, onDone }: Props) {
   return (
     <div className="screen practice">
       <header className="top slim">
-        <button type="button" className="icon-button" onClick={onExit}>離開</button>
+        <button type="button" className="icon-button" onClick={onExit}>{t.leave}</button>
         <p>{step} / {queue.length}</p>
-        <p className="tab-name">{card.phrase.tabLabel}</p>
+        <p className="tab-name">{tabLabel(card.phrase.tabId, card.phrase.tabLabel, locale)}</p>
+        <LanguageToggle />
       </header>
 
       {card.kind === "reflex" && !revealed ? (
         <button type="button" className="front" data-testid="card-front" onClick={reveal}>
-          <p className="situation">{situation(card.phrase)}</p>
-          <h2 className="meaning">{card.phrase.zh}</h2>
-          <Countdown key={card.id + index} />
-          <p className="hint">先說出來，再點開</p>
+          <p className="situation">{locale === "en" ? t.situation(card.phrase.en) : situation(card.phrase)}</p>
+          <h2 className="meaning" lang={locale === "en" ? "en" : "zh-Hant"}>{locale === "en" ? card.phrase.en : card.phrase.zh}</h2>
+          <Countdown key={card.id + index} label={t.say} />
+          <p className="hint">{t.sayFirst}</p>
         </button>
       ) : null}
 
@@ -122,23 +131,38 @@ export function Practice({ cards, voiceURI, onExit, onGrade, onDone }: Props) {
             autoPlay
             onExplain={setExplain}
             notice={
-              <>
-                {card.phrase.cue ? <p className="cue">{card.phrase.cue}</p> : null}
-                <p className="ipa" lang="fr">[{card.phrase.ipa}]</p>
-                {card.phrase.trap ? <p className="trap">⚠ {card.phrase.trap}</p> : null}
-                <details className="more">
-                  <summary>更多</summary>
-                  <p>{card.phrase.pronunciation}</p>
-                </details>
-              </>
+              locale === "en" ? (
+                <>
+                  <p className="cue">{englishCue(card.phrase.ipa)}</p>
+                  <p className="ipa">[{card.phrase.ipa}]</p>
+                  {card.phrase.trapEn ? <p className="trap">⚠ {card.phrase.trapEn}</p> : null}
+                </>
+              ) : (
+                <>
+                  {card.phrase.cue ? <p className="cue">{card.phrase.cue}</p> : null}
+                  <p className="ipa" lang="fr">[{card.phrase.ipa}]</p>
+                  {card.phrase.trap ? <p className="trap">⚠ {card.phrase.trap}</p> : null}
+                  <details className="more">
+                    <summary>更多</summary>
+                    <p>{card.phrase.pronunciation}</p>
+                  </details>
+                </>
+              )
             }
           />
-          {card.phrase.en ? <p className="meta"><span>英文</span> {card.phrase.en}</p> : null}
-          {card.phrase.notes ? <p className="meta"><span>筆記</span> {card.phrase.notes}</p> : null}
+          {locale === "en" ? (
+            <p className="meta"><span>{t.meaning}</span> {card.phrase.en}</p>
+          ) : (
+            <>
+              {card.phrase.en ? <p className="meta"><span>英文</span> {card.phrase.en}</p> : null}
+              {card.phrase.notes ? <p className="meta"><span>筆記</span> {card.phrase.notes}</p> : null}
+            </>
+          )}
           {card.phrase.example ? (
             <div className="example">
               <p lang="fr">{card.phrase.example}</p>
-              <button type="button" className="audio" onClick={() => speakFrench(card.phrase.example, SPEECH_RATE, voiceURI)}>例句</button>
+              {locale === "en" && card.phrase.exampleEn ? <p>{card.phrase.exampleEn}</p> : null}
+              <button type="button" className="audio" onClick={() => speakFrench(card.phrase.example, SPEECH_RATE, voiceURI)}>{t.example}</button>
             </div>
           ) : null}
         </article>
@@ -146,26 +170,29 @@ export function Practice({ cards, voiceURI, onExit, onGrade, onDone }: Props) {
 
       {card.kind === "mcq" && card.mcq ? (
         <section className="mcq" data-testid="mcq">
-          <p className="situation">{card.mcq.direction === "fr-zh" ? "聽法文，選中文" : "看中文，選法文"}</p>
+          <p className="situation">{card.mcq.direction === "fr-zh" ? t.mcqHear : t.mcqRead}</p>
           <div className="mcq-prompt">
-            <h2 lang={card.mcq.direction === "fr-zh" ? "fr" : "zh-Hant"}>{card.mcq.prompt}</h2>
+            <h2 lang={card.mcq.direction === "fr-zh" ? "fr" : locale === "en" ? "en" : "zh-Hant"}>
+              {card.mcq.direction === "fr-zh" ? card.mcq.prompt : locale === "en" ? card.phrase.en : card.mcq.prompt}
+            </h2>
             {card.mcq.direction === "fr-zh" ? (
-              <button type="button" className="audio" onClick={() => speakFrench(card.phrase.expression, SPEECH_RATE, voiceURI)}>再聽</button>
+              <button type="button" className="audio" onClick={() => speakFrench(card.phrase.expression, SPEECH_RATE, voiceURI)}>{t.hearAgain}</button>
             ) : null}
           </div>
           <div className="choices">
             {card.mcq.choices.map((choice) => {
               const correct = picked && choice.id === card.mcq?.answerId;
               const wrong = picked === choice.id && choice.id !== card.mcq?.answerId;
+              const meaning = card.mcq?.direction === "fr-zh" && locale === "en" ? clipText(byId.get(choice.id)?.en || choice.label) : choice.label;
               return (
                 <button
                   key={choice.id}
                   type="button"
                   className={correct ? "choice good" : wrong ? "choice bad" : "choice"}
-                  lang={card.mcq?.direction === "zh-fr" ? "fr" : "zh-Hant"}
+                  lang={card.mcq?.direction === "zh-fr" ? "fr" : locale === "en" ? "en" : "zh-Hant"}
                   onClick={() => answerMcq(choice.id)}
                 >
-                  {choice.label}
+                  {meaning}
                 </button>
               );
             })}
@@ -175,16 +202,16 @@ export function Practice({ cards, voiceURI, onExit, onGrade, onDone }: Props) {
 
       {card.kind === "reflex" && revealed ? (
         <div className="grades">
-          <button type="button" className="grade miss" data-testid="grade-miss" onClick={() => gradeReflex("miss")}>不會</button>
-          <button type="button" className="grade hard" data-testid="grade-hard" onClick={() => gradeReflex("hard")}>有點想不起來</button>
-          <button type="button" className="grade known" data-testid="grade-known" onClick={() => gradeReflex("known")}>秒答</button>
+          <button type="button" className="grade miss" data-testid="grade-miss" onClick={() => gradeReflex("miss")}>{t.gradeMiss}</button>
+          <button type="button" className="grade hard" data-testid="grade-hard" onClick={() => gradeReflex("hard")}>{t.gradeHard}</button>
+          <button type="button" className="grade known" data-testid="grade-known" onClick={() => gradeReflex("known")}>{t.gradeKnown}</button>
         </div>
       ) : null}
     </div>
   );
 }
 
-function Countdown() {
+function Countdown({ label }: { label: string }) {
   const radius = 28;
   const circ = 2 * Math.PI * radius;
   return (
@@ -193,7 +220,7 @@ function Countdown() {
         <circle className="track" cx="36" cy="36" r={radius} />
         <circle className="bar" cx="36" cy="36" r={radius} style={{ strokeDasharray: circ }} />
       </svg>
-      <span>說</span>
+      <span>{label}</span>
     </div>
   );
 }

@@ -35,6 +35,8 @@ ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_INPUT = ROOT / "data" / "phrases-latest.json"
 OUTPUT = ROOT / "public" / "data" / "phrases.json"
 OVERRIDES = ROOT / "data" / "cue-overrides.json"
+EXAMPLE_EN = ROOT / "data" / "example-en.json"
+TRAP_EN = ROOT / "data" / "trap-en.json"
 
 HEADER = ["#", "Expression (français)", "發音", "中文意思", "English", "Notes", "Source", "Exemple"]
 
@@ -158,6 +160,7 @@ def convert(data: dict) -> dict:
         print(f"warning: {len(missing_ipa)} phrases have no IPA", file=sys.stderr)
 
     apply_overrides(phrases)
+    attach_english(phrases)
     return {"version": 1, "tabs": tabs, "phrases": phrases}
 
 
@@ -176,6 +179,15 @@ def apply_overrides(phrases: list[dict]) -> None:
             phrase["cue"] = patch["cue"]
         if isinstance(patch.get("trap"), str):
             phrase["trap"] = patch["trap"]
+
+
+def attach_english(phrases: list[dict]) -> None:
+    """Static English glosses for the example sentence and the one trap line."""
+    examples = json.loads(EXAMPLE_EN.read_text(encoding="utf-8")) if EXAMPLE_EN.exists() else {}
+    traps = json.loads(TRAP_EN.read_text(encoding="utf-8")) if TRAP_EN.exists() else {}
+    for phrase in phrases:
+        phrase["exampleEn"] = examples.get(phrase["id"], "")
+        phrase["trapEn"] = traps.get(phrase["trap"], "")
 
 
 def main() -> None:
