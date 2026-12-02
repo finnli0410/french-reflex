@@ -79,6 +79,18 @@ describe("language toggle", () => {
       expect(phrase.en, phrase.id).not.toMatch(CJK);
       expect(phrase.exampleEn, phrase.id).not.toMatch(CJK);
       expect(phrase.trapEn, phrase.id).not.toMatch(CJK);
+      for (const char of "这说语国学发门后对气从声个会") expect(phrase.cue.includes(char), phrase.id).toBe(false);
     }
+    const tabs = new Set(data.tabs.map((tab) => tab.label));
+    expect(tabs.has("職場法文")).toBe(true);
+    expect(tabs.has("租房法文")).toBe(true);
+    const work = data.phrases.filter((phrase) => phrase.tabId === "au-bureau");
+    const rent = data.phrases.filter((phrase) => phrase.tabId === "louer-un-appart");
+    expect(work.length).toBeGreaterThanOrEqual(25);
+    expect(rent.length).toBeGreaterThanOrEqual(25);
+    expect(data.phrases.some((phrase) => phrase.id === "reactions-potins--oh-la-la")).toBe(true);
+    const mens = data.phrases.find((phrase) => phrase.expression === "Tu mens");
+    expect(mens?.cue).toContain("ee");
+    expect(mens?.cue).toContain("鼻");
   });
 });
