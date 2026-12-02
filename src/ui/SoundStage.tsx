@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { NASAL_RULE_SHORT, R_FEEL, soundFor } from "../lib/sounds";
+import { nasalLines, soundFor } from "../lib/sounds";
+import { useCopy, useLocale } from "./Locale";
 import { MouthDiagram } from "./MouthDiagram";
 
 export type SoundChip = {
@@ -20,6 +21,9 @@ export function SoundStage({ chips, showFigure = true, onActivate }: Props) {
   const [index, setIndex] = useState(0);
   const [playKey, setPlayKey] = useState(0);
   const [running, setRunning] = useState(false);
+  const t = useCopy();
+  const { locale } = useLocale();
+  const lines = nasalLines(locale);
   const chip = chips[index] ?? chips[0];
   const sound = chip ? soundFor(chip.poseId) : undefined;
 
@@ -68,11 +72,11 @@ export function SoundStage({ chips, showFigure = true, onActivate }: Props) {
         ))}
       </div>
       <p className="tip">{chip.tip}</p>
-      {sound?.nasal ? <p className="rule">{NASAL_RULE_SHORT}</p> : null}
-      {sound?.id === "ʁ" ? <p className="rule">{R_FEEL}</p> : null}
+      {sound?.nasal ? <p className="rule">{lines.short}</p> : null}
+      {sound?.id === "ʁ" ? <p className="rule">{lines.r}</p> : null}
       {chips.length > 1 ? (
         <button type="button" className="text-button" onClick={() => { setIndex(0); setPlayKey((value) => value + 1); setRunning(true); }}>
-          嘴型連著看
+          {t.playChain}
         </button>
       ) : null}
     </section>

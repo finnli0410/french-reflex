@@ -3,7 +3,9 @@
  * One short line each, anchored to a sound she already knows.
  */
 
+import type { Locale } from "./locale";
 import { soundFor, type SoundPose } from "./sounds";
+import { TIP_EN } from "./tipEn";
 
 export type MouthTip = {
   symbol: string;
@@ -101,12 +103,20 @@ function nasalSpelling(before: string, letter: string): boolean {
   return /(a|e|i|o|u|y|ai|ei|oi)$/.test(stripMarks(before));
 }
 
+function tipText(sound: SoundPose, locale: Locale): string {
+  if (locale === "en") return TIP_EN[sound.id] ?? sound.tip;
+  return sound.tip;
+}
+
 /** Silent letters and liaison, one short line each. */
-export function endingTips(expression: string, ipa: string): MouthTip[] {
+export function endingTips(expression: string, ipa: string, locale: Locale = "zh"): MouthTip[] {
   const tips: MouthTip[] = [];
   const tokens = tokenizeIpa(ipa);
   if (tokens.includes("‿")) {
-    tips.push({ symbol: "‿", text: "連音：字尾子音接到下一個母音。" });
+    tips.push({
+      symbol: "‿",
+      text: locale === "en" ? "Liaison: the final consonant links onto the next vowel." : "連音：字尾子音接到下一個母音。",
+    });
   }
 
   const word = lastWord(expression);
@@ -131,7 +141,7 @@ export function endingTips(expression: string, ipa: string): MouthTip[] {
     const before = lastVowel > 0 ? stripMarks(lower[lastVowel - 1]) : "";
     const consonantBefore = before !== "" && !VOWEL_LETTERS.has(before);
     if (unaccentedE && /^(s)?$/.test(after) && consonantBefore) {
-      tips.push({ symbol: "e", text: "字尾 e 不唸。" });
+      tips.push({ symbol: "e", text: locale === "en" ? "The final e is silent." : "字尾 e 不唸。" });
     }
   }
 
@@ -147,20 +157,24 @@ export function endingTips(expression: string, ipa: string): MouthTip[] {
     if (!ipaEndsWith(ipa, sounds)) silent.push(letter);
   }
   if (silent.length) {
-    const listed = [...new Set(silent)].join("、");
-    tips.push({ symbol: listed, text: `字尾 ${listed} 不唸。` });
+    const listed = [...new Set(silent)].join(locale === "en" ? ", " : "、");
+    tips.push({
+      symbol: listed,
+      text: locale === "en" ? `The final ${listed} is silent.` : `字尾 ${listed} 不唸。`,
+    });
   }
 
   if (/(^|['’])h/i.test(word) && !ipa.toLowerCase().includes("h")) {
-    tips.push({ symbol: "h", text: "h 不發音。" });
+    tips.push({ symbol: "h", text: locale === "en" ? "The h is silent." : "h 不發音。" });
   }
   return tips;
 }
 
 const MAX_SOUND_TIPS = 6;
 
-export function soundTips(ipa: string, options?: { trickyOnly?: boolean }): MouthTip[] {
+export function soundTips(ipa: string, options?: { trickyOnly?: boolean; locale?: Locale }): MouthTip[] {
   const trickyOnly = options?.trickyOnly ?? true;
+  const locale = options?.locale ?? "zh";
   const found: SoundPose[] = [];
   const seen = new Set<string>();
   for (const token of phonesOf(ipa)) {
@@ -173,17 +187,29 @@ export function soundTips(ipa: string, options?: { trickyOnly?: boolean }): Mout
   found.sort((a, b) => a.priority - b.priority);
   return found.slice(0, MAX_SOUND_TIPS).map((sound) => ({
     symbol: sound.symbol,
-    text: sound.tip,
+    text: tipText(sound, locale),
     poseId: sound.id,
   }));
 }
 
-export function mouthTips(expression: string, ipa: string): MouthTip[] {
-  const tricky = soundTips(ipa, { trickyOnly: true });
+export function mouthTips(expression: string, ipa: string, locale: Locale = "zh"): MouthTip[] {
+  const tricky = soundTips(ipa, { trickyOnly: true, locale });
   const extras = tricky.length
     ? []
-    : soundTips(ipa, { trickyOnly: false }).filter((tip) => "aeiouɛɔøœəɑ".includes(tip.symbol)).slice(0, 3);
-  return [...tricky, ...extras, ...endingTips(expression, ipa)];
+    : soundTips(ipa, { trickyOnly: false, locale }).filter((tip) => "aeiouɛɔøœəɑ".includes(tip.symbol)).slice(0, 3);
+  return [...tricky, ...extras, ...endingTips(expression, ipa, locale)];
+}
+
+/** One English line plus the IPA symbol, for the card in English mode. */
+export function englishCue(ipa: string): string {
+  const tricky = soundTips(ipa, { trickyOnly: true, locale: "en" });
+  const order = phonesOf(ipa);
+  const plain = soundTips(ipa, { trickyOnly: false, locale: "en" })
+    .slice()
+    .sort((a, b) => order.indexOf(a.symbol) - order.indexOf(b.symbol));
+  const line = tricky[0] ?? plain[0];
+  if (!line) return "Keep each vowel pure. Don't glide it.";
+  return `${line.text} /${line.symbol}/`;
 }
 
 export function tipFor(symbol: string): string {

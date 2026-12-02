@@ -1,3 +1,5 @@
+import type { Locale } from "./locale";
+
 export type AccentInfo = {
   title: string;
   text: string;
@@ -26,8 +28,32 @@ const ACCENTS: Record<string, AccentInfo> = {
   "’": APOSTROPHE,
 };
 
-export function accentInfo(char: string): AccentInfo | null {
-  return ACCENTS[char] ?? ACCENTS[char.toLowerCase()] ?? null;
+const APOSTROPHE_EN: AccentInfo = {
+  title: "Apostrophe",
+  text: "A vowel dropped out and the two words stuck together. That's j', l', c', and qu'.",
+};
+
+const ACCENTS_EN: Record<string, AccentInfo> = {
+  é: { title: "é", text: 'Closed e, like the ay in "say", but don\'t glide.' },
+  è: { title: "è", text: 'Open e, like "bed".' },
+  ê: { title: "ê", text: 'Open e, like "bed".' },
+  ë: { title: "ë", text: "Say it separately. Don't blend it into the vowel before." },
+  à: { title: "à", text: 'The mark doesn\'t change the sound. Still "ah".' },
+  ù: { title: "ù", text: 'The mark doesn\'t change the sound. Still French u: "ee" with rounded lips.' },
+  â: { title: "â", text: 'Almost the same as a. Still "ah".' },
+  ô: { title: "ô", text: "Closed o. Round the lips and keep the mouth small." },
+  ç: { title: "ç", text: 'Say s, like the s in "see".' },
+  ï: { title: "ï", text: "Say it separately. Don't blend it into the vowel before." },
+  ü: { title: "ü", text: "Say it separately. This u is still French u." },
+  î: { title: "î", text: 'Same as i. The ee in "see".' },
+  û: { title: "û", text: 'Same as u. Say "ee" with rounded lips.' },
+  "'": APOSTROPHE_EN,
+  "’": APOSTROPHE_EN,
+};
+
+export function accentInfo(char: string, locale: Locale = "zh"): AccentInfo | null {
+  const table = locale === "en" ? ACCENTS_EN : ACCENTS;
+  return table[char] ?? table[char.toLowerCase()] ?? null;
 }
 
 export const ACCENT_GUIDE: { chars: string; title: string; text: string }[] = [
@@ -39,3 +65,17 @@ export const ACCENT_GUIDE: { chars: string; title: string; text: string }[] = [
   { chars: "ë ï", title: "ë / ï", text: "跟前面的母音分開唸。" },
   { chars: "j' l' c' qu'", title: "省略號", text: "母音消失，兩個字黏在一起。" },
 ];
+
+export const ACCENT_GUIDE_EN: { chars: string; title: string; text: string }[] = [
+  { chars: "é", title: "é", text: 'Closed e, like "say", but don\'t glide.' },
+  { chars: "è ê", title: "è / ê", text: 'Open e, like "bed".' },
+  { chars: "à ù", title: "à / ù", text: "The mark doesn't change the sound." },
+  { chars: "ô", title: "ô", text: "Closed o. Round the lips." },
+  { chars: "ç", title: "ç", text: "Say s." },
+  { chars: "ë ï", title: "ë / ï", text: "Say it apart from the vowel before." },
+  { chars: "j' l' c' qu'", title: "Apostrophe", text: "A vowel dropped out and the two words stuck together." },
+];
+
+export function accentGuide(locale: Locale = "zh") {
+  return locale === "en" ? ACCENT_GUIDE_EN : ACCENT_GUIDE;
+}

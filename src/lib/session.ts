@@ -23,7 +23,7 @@ function mix(seed: number): () => number {
   };
 }
 
-function clip(text: string): string {
+export function clipText(text: string): string {
   const clean = text.replace(/\s+/g, " ").trim();
   return clean.length > 42 ? `${clean.slice(0, 40)}…` : clean;
 }
@@ -41,13 +41,13 @@ function makeMcq(phrase: Phrase, pool: readonly Phrase[], index: number): Mcq {
       if (tabBoost) return tabBoost;
       return random() - 0.5;
     });
-  const choices = [{ id: phrase.id, label: clip(answer) }];
+  const choices = [{ id: phrase.id, label: clipText(answer) }];
   const seen = new Set([answer]);
   for (const item of ranked) {
     const label = labelOf(item);
     if (seen.has(label)) continue;
     seen.add(label);
-    choices.push({ id: item.id, label: clip(label) });
+    choices.push({ id: item.id, label: clipText(label) });
     if (choices.length === 3) break;
   }
   choices.sort(() => random() - 0.5);

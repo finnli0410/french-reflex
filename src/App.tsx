@@ -11,6 +11,7 @@ import { EndScreen } from "./ui/EndScreen";
 import { Home } from "./ui/Home";
 import { Lookup } from "./ui/Lookup";
 import { Practice } from "./ui/Practice";
+import { useCopy } from "./ui/Locale";
 import { Settings } from "./ui/Settings";
 
 type View = "home" | "practice" | "end" | "settings" | "atlas" | "lookup";
@@ -24,6 +25,7 @@ type Summary = {
 };
 
 export function App() {
+  const t = useCopy();
   const [data, setData] = useState<PhraseFile | null>(null);
   const [error, setError] = useState("");
   const [state, setState] = useState<Persisted>(() => loadState());
@@ -50,7 +52,7 @@ export function App() {
         return response.json() as Promise<PhraseFile>;
       })
       .then(setData)
-      .catch(() => setError("句子讀不到。請重新整理。"));
+      .catch(() => setError("load"));
   }, []);
 
   const phrases = data?.phrases ?? [];
@@ -94,10 +96,10 @@ export function App() {
   };
 
   if (error) {
-    return <main className="app"><p className="lede">{error}</p></main>;
+    return <main className="app"><p className="lede">{t.loadError}</p></main>;
   }
   if (!data) {
-    return <main className="app"><p className="lede">正在讀句子…</p></main>;
+    return <main className="app"><p className="lede">{t.loading}</p></main>;
   }
 
   return (
@@ -122,6 +124,7 @@ export function App() {
         <Practice
           key={roundKey}
           cards={session}
+          phrases={phrases}
           voiceURI={state.settings.voiceURI}
           onExit={() => setView("home")}
           onGrade={grade}

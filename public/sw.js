@@ -1,4 +1,4 @@
-const CACHE = "french-reflex-v1";
+const CACHE = "french-reflex-v2";
 const SHELL = ["/", "/index.html", "/manifest.webmanifest", "/icons/icon-192.png", "/icons/icon-512.png", "/icons/apple-touch-icon.png", "/data/phrases.json"];
 
 self.addEventListener("install", (event) => {

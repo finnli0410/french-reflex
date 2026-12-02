@@ -607,6 +607,25 @@ export const NASAL_FEEL = "鼻音：軟顎放下，氣同時走鼻子和嘴巴�
 export const R_FEEL = "法文 R 在喉嚨後面，不是舌尖。鼻音則更高，在軟顎和鼻子。";
 export const UN_NOTE = "un 在法國口語多半跟 in 一樣是 ɛ̃。有些詞典寫成比較圓的 œ̃，你先統一唸 ɛ̃。";
 
+const NASAL_EN = {
+  short: "A vowel plus n or m is nasal only at the end of a syllable (bon). If a vowel follows, or it's nn/mm, pronounce the n (bonne).",
+  spelling: "an/en/am/em → ɑ̃; on/om → ɔ̃; in/im/ain/ein/un → ɛ̃.",
+  feel: "Nasal: the soft palate drops and air goes through the nose as well as the mouth. You feel it behind the nose, not in the throat.",
+  r: "French r sits at the back of the throat, not on the tongue tip. A nasal sits higher, at the soft palate and the nose.",
+  un: "In everyday France, un is usually the same as in: ɛ̃. Some dictionaries write a rounder œ̃. Start by saying ɛ̃.",
+};
+
+export function nasalLines(locale: "zh" | "en" = "zh") {
+  if (locale === "en") return NASAL_EN;
+  return {
+    short: NASAL_RULE_SHORT,
+    spelling: NASAL_SPELLING_RULE,
+    feel: NASAL_FEEL,
+    r: R_FEEL,
+    un: UN_NOTE,
+  };
+}
+
 export function lerpPose(from: PoseShape, to: PoseShape, t: number): PoseShape {
   const keys = Object.keys(from) as (keyof PoseShape)[];
   const next = { ...from };
